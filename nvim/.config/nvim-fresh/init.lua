@@ -65,6 +65,12 @@ vim.pack.add({
   "https://github.com/mason-org/mason.nvim",
   "https://github.com/WhoIsSethDaniel/mason-tool-installer.nvim",
   "https://github.com/nvim-treesitter/nvim-treesitter",
+  "https://github.com/mrcjkb/rustaceanvim",
+  "https://github.com/saecki/crates.nvim",
+  "https://github.com/stevearc/conform.nvim",
+  "https://github.com/saghen/blink.cmp",
+  "https://github.com/saghen/blink.lib",
+  "https://github.com/j-hui/fidget.nvim",
   "https://github.com/nvim-mini/mini.icons",
   "https://github.com/folke/snacks.nvim",
   "https://github.com/lewis6991/gitsigns.nvim",
@@ -81,8 +87,14 @@ vim.cmd.colorscheme("catppuccin-nvim")
 
 -- Set up Snacks picker and file explorer
 require("snacks").setup({
+  notifier = { enabled = true },
   picker = {
     enabled = true,
+    sources = {
+      lsp_references = {
+        auto_confirm = false,
+      },
+    },
     win = {
       input = {
         keys = {
@@ -115,7 +127,7 @@ require("snacks").setup({
     sections = {
       { section = "header" },
       { section = "keys", gap = 1, padding = 1 },
-      { icon = " ", title = "Recent Files", section = "recent_files", indent = 2, padding = 1 },
+      { icon = " ", title = "Recent Files", section = "recent_files", cwd = true, limit = 5, indent = 2, padding = 1 },
       {
         icon = " ",
         title = "Git Status",
@@ -131,14 +143,34 @@ require("snacks").setup({
   },
 })
 
-vim.keymap.set("n", "<leader>ff", function() Snacks.picker.files() end, { desc = "Find files" })
-vim.keymap.set("n", "<leader>fb", function() Snacks.picker.buffers() end, { desc = "Find buffers" })
+-- Setup Snacks explorer
 vim.keymap.set("n", "<leader>fe", function() Snacks.explorer() end, { desc = "File explorer" })
 vim.keymap.set("n", "-", function() Snacks.explorer() end, { desc = "Open file explorer" })
+
+-- Setup Snacks picker
+vim.keymap.set("n", "<leader>ff", function() Snacks.picker.files() end, { desc = "Find files" })
+vim.keymap.set("n", "<leader>fb", function() Snacks.picker.buffers() end, { desc = "Find buffers" })
 vim.keymap.set("n", "<leader>sg", function() Snacks.picker.grep() end, { desc = "Live grep" })
+vim.keymap.set("n", "<leader>sd", function() Snacks.picker.diagnostics() end, { desc = "Workspace diagnostics" })
+vim.keymap.set("n", "<leader>se", function() Snacks.picker.diagnostics_buffer() end, { desc = "Buffer diagnostics" })
+vim.keymap.set("n", "<leader>ss", function() Snacks.picker.lsp_symbols() end, { desc = "Document symbols" })
+vim.keymap.set("n", "<leader>nh", function() Snacks.notifier.show_history() end, { desc = "Notification history" })
+vim.keymap.set("n", "<leader>lh", "<cmd>Fidget history<cr>", { desc = "LSP progress history" })
 
 -- Show working-tree changes and provide hunk review actions
 require("gitsigns").setup()
+
+-- Show LSP progress with Fidget while retaining progress history
+require("fidget").setup({
+  progress = {
+    display = {
+      skip_history = false,
+    },
+  },
+  notification = {
+    override_vim_notify = false,
+  },
+})
 
 vim.keymap.set("n", "]h", function() require("gitsigns").nav_hunk("next") end, { desc = "Next Git hunk" })
 vim.keymap.set("n", "[h", function() require("gitsigns").nav_hunk("prev") end, { desc = "Previous Git hunk" })
@@ -153,11 +185,11 @@ vim.keymap.set("n", "<leader>gg", "<cmd>Neogit<cr>", { desc = "Open Neogit" })
 
 -- Set up Tree-sitter and install the parser used for Lua files
 require("nvim-treesitter").setup()
-require("nvim-treesitter").install({ "lua" })
+require("nvim-treesitter").install({ "lua", "rust" })
 
--- Enable Tree-sitter highlighting for Lua files
+-- Enable Tree-sitter highlighting for Lua and Rust files
 vim.api.nvim_create_autocmd("FileType", {
-  pattern = { "lua" },
+  pattern = { "lua", "rust" },
   callback = function()
     vim.treesitter.start()
   end,
@@ -181,6 +213,50 @@ require("mason-tool-installer").setup({
     "lua-language-server",
     "stylua",
   },
+})
+
+-- Configure Rust projects through rust-analyzer in rustup
+vim.g.rustaceanvim = {
+  server = {
+    default_settings = {
+      ["rust-analyzer"] = {
+        check = {
+          command = "clippy",
+        },
+      },
+    },
+  },
+}
+
+-- Show crate versions and actions in Cargo.toml
+require("crates").setup({
+  lsp = {
+    enabled = true,
+  },
+})
+
+-- Format Rust files with rustfmt
+require("conform").setup({
+  formatters_by_ft = {
+    rust = { "rustfmt" },
+  },
+  format_on_save = function(bufnr)
+    if vim.bo[bufnr].filetype == "lua" then
+      return
+    end
+
+    return {
+      lsp_format = "fallback",
+      timeout_ms = 1000,
+    }
+  end,
+})
+
+-- Add fast completion for rust-analyzer and other LSP servers
+local blink_cmp = require("blink.cmp")
+blink_cmp.build():pwait()
+blink_cmp.setup({
+  keymap = { preset = "default" },
 })
 
 -- Tell lua_ls about Neovim's LuaJIT runtime and the vim global
@@ -208,22 +284,62 @@ vim.api.nvim_create_autocmd("LspAttach", {
   callback = function(event)
     local opts = { buffer = event.buf, silent = true }
 
-    -- Jump to the definition of the symbol under the cursor
-    vim.keymap.set("n", "gd", vim.lsp.buf.definition, vim.tbl_extend("force", opts, { desc = "Go to definition" }))
+    -- Find the definition of the symbol under the cursor
+    vim.keymap.set("n", "gd", function()
+      Snacks.picker.lsp_definitions()
+    end, vim.tbl_extend("force", opts, { desc = "Go to definition" }))
 
-    -- Jump to the declaration of the symbol under the cursor
-    vim.keymap.set("n", "gD", vim.lsp.buf.declaration, vim.tbl_extend("force", opts, { desc = "Go to declaration" }))
+    -- Find the declaration of the symbol under the cursor
+    vim.keymap.set("n", "gD", function()
+      Snacks.picker.lsp_declarations()
+    end, vim.tbl_extend("force", opts, { desc = "Go to declaration" }))
 
     -- Find references to the symbol under the cursor
-    vim.keymap.set("n", "gr", vim.lsp.buf.references, vim.tbl_extend("force", opts, { desc = "Find references" }))
+    vim.keymap.set("n", "gr", function()
+      Snacks.picker.lsp_references()
+    end, vim.tbl_extend("force", opts, { desc = "Find references", nowait = true }))
+
+    -- Find implementations of the symbol under the cursor
+    vim.keymap.set("n", "gI", function()
+      Snacks.picker.lsp_implementations()
+    end, vim.tbl_extend("force", opts, { desc = "Go to implementation" }))
+
+    -- Find the type definition of the symbol under the cursor
+    vim.keymap.set("n", "gy", function()
+      Snacks.picker.lsp_type_definitions()
+    end, vim.tbl_extend("force", opts, { desc = "Go to type definition" }))
+
+    -- Find incoming or outgoing calls for the symbol under the cursor
+    vim.keymap.set("n", "gai", function()
+      Snacks.picker.lsp_incoming_calls()
+    end, vim.tbl_extend("force", opts, { desc = "Find incoming calls" }))
+
+    vim.keymap.set("n", "gao", function()
+      Snacks.picker.lsp_outgoing_calls()
+    end, vim.tbl_extend("force", opts, { desc = "Find outgoing calls" }))
+
+    -- Find symbols in the whole current workspace
+    vim.keymap.set("n", "<leader>sS", function()
+      Snacks.picker.lsp_workspace_symbols()
+    end, vim.tbl_extend("force", opts, { desc = "Workspace symbols" }))
 
     -- Rename the symbol under the cursor
     vim.keymap.set("n", "<leader>rn", vim.lsp.buf.rename, vim.tbl_extend("force", opts, { desc = "Rename symbol" }))
 
     -- Show code actions for the current line or selection
-    vim.keymap.set({ "n", "x" }, "<leader>ca", vim.lsp.buf.code_action, vim.tbl_extend("force", opts, { desc = "Code action" }))
+    vim.keymap.set({ "n", "x" }, "<leader>ca", vim.lsp.buf.code_action,
+      vim.tbl_extend("force", opts, { desc = "Code action" }))
+
+    -- Show documentation for the symbol under the cursor
+    vim.keymap.set("n", "K", vim.lsp.buf.hover, vim.tbl_extend("force", opts, { desc = "Hover documentation" }))
+
+    -- Toggle inlay hints in the current buffer
+    vim.keymap.set("n", "<leader>uh", function()
+      vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled({ bufnr = event.buf }), { bufnr = event.buf })
+    end, vim.tbl_extend("force", opts, { desc = "Toggle inlay hints" }))
 
     -- Show diagnostics for the current line
-    vim.keymap.set("n", "<leader>e", vim.diagnostic.open_float, vim.tbl_extend("force", opts, { desc = "Line diagnostics" }))
+    vim.keymap.set("n", "<leader>e", vim.diagnostic.open_float,
+      vim.tbl_extend("force", opts, { desc = "Line diagnostics" }))
   end,
 })

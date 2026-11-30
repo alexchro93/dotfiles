@@ -40,4 +40,8 @@ nvim() {
 }
 ```
 
-The first launch downloads the plugins, Lua parser, and language server. Mason needs `unzip` to install StyLua.
+The first launch downloads the plugins, Lua and Rust parsers, and language servers. Mason needs `unzip` to install StyLua.
+
+The completion plugin `blink.cmp` also requires the `saghen/blink.lib` package. Both packages are included in `nvim-fresh`'s `vim.pack.add()` list, so the first launch installs and registers them together.
+
+Blink V2 also builds a native fuzzy-matcher library. `nvim-fresh` calls `require("blink.cmp").build():pwait()` before setup, so no lazy.nvim build command is needed.
