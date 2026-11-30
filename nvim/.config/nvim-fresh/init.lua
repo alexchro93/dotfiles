@@ -78,6 +78,33 @@ vim.cmd.colorscheme("catppuccin-nvim")
 -- Set up Snacks picker for files, buffers, and live grep
 require("snacks").setup({
   picker = { enabled = true },
+  dashboard = {
+    enabled = true,
+    preset = {
+      keys = {
+        { icon = " ", key = "f", desc = "Find file", action = ":lua Snacks.picker.files()" },
+        { icon = " ", key = "g", desc = "Search text", action = ":lua Snacks.picker.grep()" },
+        { icon = " ", key = "r", desc = "Recent files", action = ":lua Snacks.dashboard.pick('oldfiles')" },
+        { icon = " ", key = "q", desc = "Quit", action = ":qa" },
+      },
+    },
+    sections = {
+      { section = "header" },
+      { section = "keys", gap = 1, padding = 1 },
+      { icon = " ", title = "Recent Files", section = "recent_files", indent = 2, padding = 1 },
+      {
+        icon = " ",
+        title = "Git Status",
+        section = "terminal",
+        cmd = "git status --short --branch",
+        enabled = function() return Snacks.git.get_root() ~= nil end,
+        height = 6,
+        padding = 1,
+        ttl = 5 * 60,
+        indent = 2,
+      },
+    },
+  },
 })
 
 vim.keymap.set("n", "<leader>ff", function() Snacks.picker.files() end, { desc = "Find files" })
@@ -92,6 +119,8 @@ vim.keymap.set("n", "[h", function() require("gitsigns").nav_hunk("prev") end, {
 vim.keymap.set("n", "<leader>hp", function() require("gitsigns").preview_hunk() end, { desc = "Preview Git hunk" })
 vim.keymap.set("n", "<leader>hs", function() require("gitsigns").stage_hunk() end, { desc = "Stage Git hunk" })
 vim.keymap.set("n", "<leader>hr", function() require("gitsigns").reset_hunk() end, { desc = "Reset Git hunk" })
+vim.keymap.set("n", "<leader>hb", "<cmd>Gitsigns blame_line<cr>", { desc = "Blame current line" })
+vim.keymap.set("n", "<leader>hB", "<cmd>Gitsigns toggle_current_line_blame<cr>", { desc = "Toggle line blame" })
 
 -- Open Neogit's repo-wide Git status and diff view
 vim.keymap.set("n", "<leader>gg", "<cmd>Neogit<cr>", { desc = "Open Neogit" })
