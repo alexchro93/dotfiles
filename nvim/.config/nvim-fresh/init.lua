@@ -66,7 +66,14 @@ vim.pack.add({
   "https://github.com/WhoIsSethDaniel/mason-tool-installer.nvim",
   "https://github.com/nvim-treesitter/nvim-treesitter",
   "https://github.com/folke/snacks.nvim",
+  "https://github.com/lewis6991/gitsigns.nvim",
+  "https://github.com/NeogitOrg/neogit",
+  { src = "https://github.com/catppuccin/nvim", name = "catppuccin" },
 })
+
+-- Use Catppuccin's Mocha flavor
+require("catppuccin").setup({ flavour = "mocha" })
+vim.cmd.colorscheme("catppuccin-nvim")
 
 -- Set up Snacks picker for files, buffers, and live grep
 require("snacks").setup({
@@ -76,6 +83,18 @@ require("snacks").setup({
 vim.keymap.set("n", "<leader>ff", function() Snacks.picker.files() end, { desc = "Find files" })
 vim.keymap.set("n", "<leader>fb", function() Snacks.picker.buffers() end, { desc = "Find buffers" })
 vim.keymap.set("n", "<leader>sg", function() Snacks.picker.grep() end, { desc = "Live grep" })
+
+-- Show working-tree changes and provide hunk review actions
+require("gitsigns").setup()
+
+vim.keymap.set("n", "]h", function() require("gitsigns").nav_hunk("next") end, { desc = "Next Git hunk" })
+vim.keymap.set("n", "[h", function() require("gitsigns").nav_hunk("prev") end, { desc = "Previous Git hunk" })
+vim.keymap.set("n", "<leader>hp", function() require("gitsigns").preview_hunk() end, { desc = "Preview Git hunk" })
+vim.keymap.set("n", "<leader>hs", function() require("gitsigns").stage_hunk() end, { desc = "Stage Git hunk" })
+vim.keymap.set("n", "<leader>hr", function() require("gitsigns").reset_hunk() end, { desc = "Reset Git hunk" })
+
+-- Open Neogit's repo-wide Git status and diff view
+vim.keymap.set("n", "<leader>gg", "<cmd>Neogit<cr>", { desc = "Open Neogit" })
 
 -- Set up Tree-sitter and install the parser used for Lua files
 require("nvim-treesitter").setup()
