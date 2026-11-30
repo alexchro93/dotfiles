@@ -65,25 +65,49 @@ vim.pack.add({
   "https://github.com/mason-org/mason.nvim",
   "https://github.com/WhoIsSethDaniel/mason-tool-installer.nvim",
   "https://github.com/nvim-treesitter/nvim-treesitter",
+  "https://github.com/nvim-mini/mini.icons",
   "https://github.com/folke/snacks.nvim",
   "https://github.com/lewis6991/gitsigns.nvim",
   "https://github.com/NeogitOrg/neogit",
   { src = "https://github.com/catppuccin/nvim", name = "catppuccin" },
 })
 
+-- Provide file and directory icons for Snacks and compatible plugins
+require("mini.icons").setup()
+
 -- Use Catppuccin's Mocha flavor
 require("catppuccin").setup({ flavour = "mocha" })
 vim.cmd.colorscheme("catppuccin-nvim")
 
--- Set up Snacks picker for files, buffers, and live grep
+-- Set up Snacks picker and file explorer
 require("snacks").setup({
-  picker = { enabled = true },
+  picker = {
+    enabled = true,
+    win = {
+      input = {
+        keys = {
+          ["s"] = { "edit_split", mode = "n", desc = "Open in horizontal split" },
+          ["v"] = { "edit_vsplit", mode = "n", desc = "Open in vertical split" },
+          ["t"] = { "tab", mode = "n", desc = "Open in tab" },
+        },
+      },
+      list = {
+        keys = {
+          ["s"] = { "edit_split", desc = "Open in horizontal split" },
+          ["v"] = { "edit_vsplit", desc = "Open in vertical split" },
+          ["t"] = { "tab", desc = "Open in tab" },
+        },
+      },
+    },
+  },
+  explorer = { enabled = true, replace_netrw = true },
   dashboard = {
     enabled = true,
     preset = {
       keys = {
         { icon = " ", key = "f", desc = "Find file", action = ":lua Snacks.picker.files()" },
         { icon = " ", key = "g", desc = "Search text", action = ":lua Snacks.picker.grep()" },
+        { icon = "󰙅 ", key = "e", desc = "File explorer", action = ":lua Snacks.explorer()" },
         { icon = " ", key = "r", desc = "Recent files", action = ":lua Snacks.dashboard.pick('oldfiles')" },
         { icon = " ", key = "q", desc = "Quit", action = ":qa" },
       },
@@ -109,6 +133,8 @@ require("snacks").setup({
 
 vim.keymap.set("n", "<leader>ff", function() Snacks.picker.files() end, { desc = "Find files" })
 vim.keymap.set("n", "<leader>fb", function() Snacks.picker.buffers() end, { desc = "Find buffers" })
+vim.keymap.set("n", "<leader>fe", function() Snacks.explorer() end, { desc = "File explorer" })
+vim.keymap.set("n", "-", function() Snacks.explorer() end, { desc = "Open file explorer" })
 vim.keymap.set("n", "<leader>sg", function() Snacks.picker.grep() end, { desc = "Live grep" })
 
 -- Show working-tree changes and provide hunk review actions
