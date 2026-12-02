@@ -157,6 +157,8 @@ vim.keymap.set("n", "<leader>ss", function() Snacks.picker.lsp_symbols() end, { 
 vim.keymap.set("n", "<leader>nh", function() Snacks.notifier.show_history() end, { desc = "Notification history" })
 vim.keymap.set("n", "<leader>lh", "<cmd>Fidget history<cr>", { desc = "LSP progress history" })
 
+vim.keymap.set("n", "<leader>tt", function() Snacks.terminal.toggle() end, { desc = "Toggle terminal" })
+
 -- Show working-tree changes and provide hunk review actions
 require("gitsigns").setup()
 
@@ -183,15 +185,26 @@ vim.keymap.set("n", "<leader>hB", "<cmd>Gitsigns toggle_current_line_blame<cr>",
 -- Open Neogit's repo-wide Git status and diff view
 vim.keymap.set("n", "<leader>gg", "<cmd>Neogit<cr>", { desc = "Open Neogit" })
 
--- Set up Tree-sitter and install the parser used for Lua files
+-- Set up Tree-sitter and install parsers for Lua, Rust, and Go files
 require("nvim-treesitter").setup()
-require("nvim-treesitter").install({ "lua", "rust" })
+require("nvim-treesitter").install({ "lua", "rust", "go", "gomod", "gowork", "gosum" })
 
--- Enable Tree-sitter highlighting for Lua and Rust files
+-- Enable Tree-sitter highlighting for Lua, Rust, and Go files
 vim.api.nvim_create_autocmd("FileType", {
-  pattern = { "lua", "rust" },
+  pattern = { "lua", "rust", "go", "gomod", "gowork", "gosum" },
   callback = function()
     vim.treesitter.start()
+  end,
+})
+
+-- Use Go's tab-based indentation in Go source files
+vim.api.nvim_create_autocmd("FileType", {
+  pattern = "go",
+  callback = function()
+    vim.bo.expandtab = false
+    vim.bo.tabstop = 4
+    vim.bo.shiftwidth = 4
+    vim.bo.softtabstop = 4
   end,
 })
 
@@ -207,11 +220,13 @@ vim.api.nvim_create_autocmd("PackChanged", {
 -- Set up Mason to manage language servers and other development tools
 require("mason").setup()
 
--- Install the Lua language server and formatter through Mason
+-- Install language servers and formatters through Mason
 require("mason-tool-installer").setup({
   ensure_installed = {
     "lua-language-server",
     "stylua",
+    "gopls",
+    "goimports",
   },
 })
 
@@ -235,10 +250,11 @@ require("crates").setup({
   },
 })
 
--- Format Rust files with rustfmt
+-- Format Rust and Go files
 require("conform").setup({
   formatters_by_ft = {
     rust = { "rustfmt" },
+    go = { "goimports" },
   },
   format_on_save = function(bufnr)
     if vim.bo[bufnr].filetype == "lua" then
@@ -278,6 +294,9 @@ vim.lsp.config("lua_ls", {
 
 -- Enable lua_ls for Lua files
 vim.lsp.enable("lua_ls")
+
+-- Enable gopls for Go files
+vim.lsp.enable("gopls")
 
 -- Add buffer-local shortcuts when an LSP server attaches
 vim.api.nvim_create_autocmd("LspAttach", {
