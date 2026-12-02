@@ -45,3 +45,31 @@ The first launch downloads the plugins, Lua and Rust parsers, and language serve
 The completion plugin `blink.cmp` also requires the `saghen/blink.lib` package. Both packages are included in `nvim-fresh`'s `vim.pack.add()` list, so the first launch installs and registers them together.
 
 Blink V2 also builds a native fuzzy-matcher library. `nvim-fresh` calls `require("blink.cmp").build():pwait()` before setup, so no lazy.nvim build command is needed.
+
+# tmux
+
+## Machine setup
+
+Install tmux, GNU Stow, Git, and Bash using your system's package manager. From the repository root, preview and then create the `~/.tmux.conf` symlink:
+
+```bash
+stow --simulate --verbose --target="$HOME" tmux
+stow --target="$HOME" tmux
+```
+
+If Stow reports an existing `~/.tmux.conf` conflict, back up or move that file before retrying.
+
+The config initializes [TPM Redux](https://github.com/RyanMacG/tpm-redux). Install it at the expected path:
+
+```bash
+git clone https://github.com/RyanMacG/tpm-redux.git ~/.tmux/plugins/tpm-redux
+```
+
+Start a new session with `tmux`. If tmux is already running, reload the config:
+
+```bash
+tmux source-file ~/.tmux.conf
+```
+
+Inside tmux, you can also reload with `Ctrl+s`, then `r`.
+
