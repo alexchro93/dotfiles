@@ -59,6 +59,10 @@ vim.keymap.set("n", "<C-l>", "<C-w><C-l>", { desc = "Move focus to the right win
 vim.keymap.set("n", "<C-j>", "<C-w><C-j>", { desc = "Move focus to the lower window" })
 vim.keymap.set("n", "<C-k>", "<C-w><C-k>", { desc = "Move focus to the upper window" })
 
+-- Move between tabpages with Alt-h/l
+vim.keymap.set("n", "<M-h>", "<cmd>tabprevious<cr>", { desc = "Previous tab" })
+vim.keymap.set("n", "<M-l>", "<cmd>tabnext<cr>", { desc = "Next tab" })
+
 -- Install LSP, Tree-sitter, and picker plugins
 vim.pack.add({
   "https://github.com/neovim/nvim-lspconfig",
