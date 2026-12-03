@@ -376,6 +376,9 @@ vim.api.nvim_create_autocmd("LspAttach", {
     -- Show documentation for the symbol under the cursor
     vim.keymap.set("n", "K", vim.lsp.buf.hover, vim.tbl_extend("force", opts, { desc = "Hover documentation" }))
 
+    -- Show parameter information for the call at the cursor
+    vim.keymap.set("i", "<C-k>", vim.lsp.buf.signature_help, vim.tbl_extend("force", opts, { desc = "Signature help" }))
+
     -- Toggle inlay hints in the current buffer
     vim.keymap.set("n", "<leader>uh", function()
       vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled({ bufnr = event.buf }), { bufnr = event.buf })
