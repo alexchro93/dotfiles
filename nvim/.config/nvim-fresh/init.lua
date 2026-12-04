@@ -152,6 +152,7 @@ vim.keymap.set("n", "<leader>fe", function() Snacks.explorer() end, { desc = "Fi
 vim.keymap.set("n", "-", function() Snacks.explorer() end, { desc = "Open file explorer" })
 
 -- Setup Snacks picker
+vim.keymap.set("n", "<leader>:", function() Snacks.picker.command_history() end, { desc = "Command history" })
 vim.keymap.set("n", "<leader>ff", function() Snacks.picker.files() end, { desc = "Find files" })
 vim.keymap.set("n", "<leader>fb", function() Snacks.picker.buffers() end, { desc = "Find buffers" })
 vim.keymap.set("n", "<leader>sg", function() Snacks.picker.grep() end, { desc = "Live grep" })
