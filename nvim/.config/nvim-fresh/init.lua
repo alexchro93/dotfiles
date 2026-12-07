@@ -66,9 +66,11 @@ vim.keymap.set("n", "<M-l>", "<cmd>tabnext<cr>", { desc = "Next tab" })
 -- Install LSP, Tree-sitter, and picker plugins
 vim.pack.add({
   "https://github.com/neovim/nvim-lspconfig",
+  "https://github.com/seblyng/roslyn.nvim",
   "https://github.com/mason-org/mason.nvim",
   "https://github.com/WhoIsSethDaniel/mason-tool-installer.nvim",
   "https://github.com/nvim-treesitter/nvim-treesitter",
+  "https://github.com/MeanderingProgrammer/render-markdown.nvim",
   "https://github.com/mrcjkb/rustaceanvim",
   "https://github.com/saecki/crates.nvim",
   "https://github.com/stevearc/conform.nvim",
@@ -190,16 +192,22 @@ vim.keymap.set("n", "<leader>hB", "<cmd>Gitsigns toggle_current_line_blame<cr>",
 -- Open Neogit's repo-wide Git status and diff view
 vim.keymap.set("n", "<leader>gg", "<cmd>Neogit<cr>", { desc = "Open Neogit" })
 
--- Set up Tree-sitter and install parsers for Lua, Rust, and Go files
+-- Set up Tree-sitter and install parsers for the configured languages
 require("nvim-treesitter").setup()
-require("nvim-treesitter").install({ "lua", "rust", "go", "gomod", "gowork", "gosum" })
+require("nvim-treesitter").install({ "lua", "rust", "go", "gomod", "gowork", "gosum", "c_sharp", "markdown", "markdown_inline" })
 
--- Enable Tree-sitter highlighting for Lua, Rust, and Go files
+-- Enable Tree-sitter highlighting for the configured languages
 vim.api.nvim_create_autocmd("FileType", {
-  pattern = { "lua", "rust", "go", "gomod", "gowork", "gosum" },
+  pattern = { "lua", "rust", "go", "gomod", "gowork", "gosum", "cs", "markdown" },
   callback = function()
     vim.treesitter.start()
   end,
+})
+
+require("render-markdown").setup({
+  completions = {
+    lsp = { enabled = true },
+  },
 })
 
 -- Use Go's tab-based indentation in Go source files
@@ -223,7 +231,12 @@ vim.api.nvim_create_autocmd("PackChanged", {
 })
 
 -- Set up Mason to manage language servers and other development tools
-require("mason").setup()
+require("mason").setup({
+  registries = {
+    "github:mason-org/mason-registry",
+    "github:Crashdummyy/mason-registry",
+  },
+})
 
 -- Install language servers and formatters through Mason
 require("mason-tool-installer").setup({
@@ -232,8 +245,12 @@ require("mason-tool-installer").setup({
     "stylua",
     "gopls",
     "goimports",
+    "roslyn",
   },
 })
+
+-- Use Roslyn for C# projects and solutions
+require("roslyn").setup()
 
 -- Configure Rust projects through rust-analyzer in rustup
 vim.g.rustaceanvim = {
