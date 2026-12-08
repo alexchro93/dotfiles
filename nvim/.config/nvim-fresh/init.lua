@@ -25,6 +25,9 @@ vim.o.mouse = "a"
 -- Highlight the line containing the cursor
 vim.o.cursorline = true
 
+-- Keep long code lines on one screen line
+vim.o.wrap = false
+
 -- Keep at least 10 lines visible above and below the cursor
 vim.o.scrolloff = 10
 
@@ -208,6 +211,15 @@ require("render-markdown").setup({
   completions = {
     lsp = { enabled = true },
   },
+})
+
+-- Wrap prose at word boundaries in Markdown and plain text
+vim.api.nvim_create_autocmd("FileType", {
+  pattern = { "markdown", "text" },
+  callback = function()
+    vim.opt_local.wrap = true
+    vim.opt_local.linebreak = true
+  end,
 })
 
 -- Use Go's tab-based indentation in Go source files
