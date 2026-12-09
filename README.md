@@ -8,9 +8,18 @@ A collection of my dotfiles, mainly for using Neovim.
 
 #### Configs
 
-The main config being developed name is `nvim/.config/nvim-fresh` and uses Neovim 0.12+.
+The main config being developed is `nvim/.config/nvim-fresh` and uses Neovim 0.12+.
 
-#### Release version
+### Linux (Ubuntu) Installation
+
+#### Dependencies
+
+- `sudo apt install build-essential clang unzip ninja-build gettext cmake curl git ripgrep fd-find`
+    - `sudo ln -sfn "$(command -v fdfind)" /usr/local/bin/fd`
+- `cargo install cargo-binstall --locked`
+- `cargo binstall tree-sitter-cli`
+
+#### Release Version
 
 On ARM64 Linux, install Neovim 0.12+ in `/opt` and link it into `/usr/local/bin`:
 
@@ -24,15 +33,9 @@ nvim --version
 
 `hash -r` clears Bash's cached executable locations so it discovers the new `/usr/local/bin/nvim` symlink.
 
-#### Development version (alongside the release)
+#### Development Version (alongside the release)
 
 Build upstream development sources in a separate checkout and install them under `~/.local/opt/nvim-dev`. This keeps `/usr/local/bin/nvim` untouched and gives the development build its own matching runtime files. See [Neovim's build instructions](https://github.com/neovim/neovim/blob/master/BUILD.md).
-
-Install the build prerequisites on Debian/Ubuntu if needed:
-
-```bash
-sudo apt install ninja-build gettext cmake curl build-essential git
-```
 
 Clone, build, and install without `sudo`:
 
@@ -55,6 +58,18 @@ ln -s "$HOME/.local/opt/nvim-dev/bin/nvim" "$HOME/.local/bin/nvim-dev"
 export PATH="$HOME/.local/bin:$PATH"
 ```
 
+In your `.bashrc` create a function to launch these versions of Neovim:
+
+```bash
+nvim() {
+  NVIM_APPNAME=nvim-fresh command nvim "$@"
+}
+
+nvim-dev() {
+    NVIM_APPNAME=nvim-fresh command nvim-dev "$@"
+}
+```
+
 Run the versions independently:
 
 ```bash
@@ -62,8 +77,6 @@ Run the versions independently:
 nvim-dev --version             # Development build
 nvim-dev --clean               # Try it without user config or plugins
 ```
-
-The separate installation prefix isolates runtime files, not user configuration or plugin/data directories. Use `NVIM_APPNAME=nvim-dev nvim-dev` for an isolated profile using `~/.config/nvim-dev` and separate data, cache, and state directories. It does not automatically load this repo's config; see below to use that config with the development build. Do not globally set `VIMRUNTIME` or use `sudo make install` for this build.
 
 To update the development build:
 
@@ -77,42 +90,44 @@ cmake --install build
 
 `--ff-only` advances the checkout only when no merge is needed; it stops if local and upstream commits have diverged.
 
-### Other dependencies
+### Windows Installation
 
-- Install `fd` for Snacks Explorer filtering: `sudo apt install fd-find`
-  - Debian/Ubuntu installs the executable as `fdfind`; add a `fd` symlink if your setup does not already provide it:
-    `sudo ln -sfn "$(command -v fdfind)" /usr/local/bin/fd`
-  - Tree browsing works without `fd`, but typing a filename filter requires `fd` or `fdfind`. `fd` is for finding filenames and directories; ripgrep is for searching text inside files.
+#### Dependencies
 
-- Install build tools, unzip, and ripgrep (used by Snacks live grep): `sudo apt install build-essential clang unzip ripgrep`
+- `winget install --id "BurntSushi.ripgrep.MSVC"`
+- `winget install --id "sharkdp.fd"`
+- `Set-ExecutionPolicy Unrestricted -Scope Process; iex (iwr -UseBasicParsing "https://raw.githubusercontent.com/cargo-bins/cargo-binstall/main/install-from-binstall-release.ps1").Content`
+- `cargo binstall tree-sitter-cli`
 
-- Install Rust/Cargo, then install the Tree-sitter CLI:
-  `cargo install cargo-binstall --locked`
-  `cargo binstall tree-sitter-cli`
+#### Development Version
 
-## Use this config
+```pwsh
+$commit = (git rev-parse --short=12 HEAD).Trim()
+$installRoot = Join-Path $env:LOCALAPPDATA "Programs\Neovim\arm64\$commit"
+$buildDir = Join-Path (Get-Location).Path "build\arm64-$commit"
 
-Ensure `~/.config/nvim-fresh` is symlinked to this repo's `nvim/.config/nvim-fresh` directory. Neovim finds it through `NVIM_APPNAME`.
+# Remove the old generated dependency build/cache, if present
+if (Test-Path .\.deps) { Remove-Item -Recurse -Force .\.deps }
 
-Add this function to `~/.bashrc`:
+# Configure and build ARM64 dependencies
+cmake -S cmake.deps -B .deps -A ARM64
+cmake --build .deps --config Release
 
-```bash
-nvim() {
-  NVIM_APPNAME=nvim-fresh command nvim "$@"
-}
+# Configure and build Neovim for this commit and install location
+cmake -S . -B $buildDir -A ARM64 "-DCMAKE_INSTALL_PREFIX=$installRoot"
+cmake --build $buildDir --config Release
+cmake --install $buildDir --config Release
 ```
 
-To launch the development build with the same config:
+Add `%USERPROFILE\Bin` to PATH and create `nvim.cmd` in this directory:
 
-```bash
-nvim-dev() {
-    NVIM_APPNAME=nvim-fresh command nvim-dev "$@"
-}
+```cmd
+@echo off
+setlocal
+set "NVIM_APPNAME=nvim-fresh"
+"C:\Users\achrostowski\AppData\Local\Programs\Neovim\arm64\4fe31d8fbb06\bin\nvim.exe" %*
+exit /b %errorlevel%
 ```
-
-This intentionally shares the release profile's plugins and data; use the isolated `nvim-dev` profile described above to keep them separate.
-
-The first launch downloads the plugins, Lua and Rust parsers, and language servers. Mason needs `unzip` to install StyLua.
 
 # tmux
 
