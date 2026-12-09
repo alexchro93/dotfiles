@@ -107,6 +107,10 @@ require("snacks").setup({
     win = {
       input = {
         keys = {
+          ["<c-b>"] = { "list_scroll_up", mode = { "i", "n" } },
+          ["<c-d>"] = { "preview_scroll_down", mode = { "i", "n" } },
+          ["<c-f>"] = { "list_scroll_down", mode = { "i", "n" } },
+          ["<c-u>"] = { "preview_scroll_up", mode = { "i", "n" } },
           ["s"] = { "edit_split", mode = "n", desc = "Open in horizontal split" },
           ["v"] = { "edit_vsplit", mode = "n", desc = "Open in vertical split" },
           ["t"] = { "tab", mode = "n", desc = "Open in tab" },
@@ -114,6 +118,10 @@ require("snacks").setup({
       },
       list = {
         keys = {
+          ["<c-b>"] = "list_scroll_up",
+          ["<c-d>"] = "preview_scroll_down",
+          ["<c-f>"] = "list_scroll_down",
+          ["<c-u>"] = "preview_scroll_up",
           ["s"] = { "edit_split", desc = "Open in horizontal split" },
           ["v"] = { "edit_vsplit", desc = "Open in vertical split" },
           ["t"] = { "tab", desc = "Open in tab" },
@@ -160,6 +168,8 @@ vim.keymap.set("n", "-", function() Snacks.explorer() end, { desc = "Open file e
 vim.keymap.set("n", "<leader>:", function() Snacks.picker.command_history() end, { desc = "Command history" })
 vim.keymap.set("n", "<leader>ff", function() Snacks.picker.files() end, { desc = "Find files" })
 vim.keymap.set("n", "<leader>fb", function() Snacks.picker.buffers() end, { desc = "Find buffers" })
+vim.keymap.set("n", "<leader>bd", function() Snacks.bufdelete() end, { desc = "Delete current buffer" })
+vim.keymap.set("n", "<leader>bo", function() Snacks.bufdelete.other() end, { desc = "Delete other buffers" })
 vim.keymap.set("n", "<leader>sg", function() Snacks.picker.grep() end, { desc = "Live grep" })
 vim.keymap.set("n", "<leader>sd", function() Snacks.picker.diagnostics() end, { desc = "Workspace diagnostics" })
 vim.keymap.set("n", "<leader>se", function() Snacks.picker.diagnostics_buffer() end, { desc = "Buffer diagnostics" })
