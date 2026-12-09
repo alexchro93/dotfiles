@@ -96,6 +96,7 @@ vim.cmd.colorscheme("catppuccin-nvim")
 
 -- Set up Snacks picker and file explorer
 require("snacks").setup({
+  indent = { enabled = true },
   notifier = { enabled = true },
   picker = {
     enabled = true,
@@ -171,6 +172,7 @@ vim.keymap.set("n", "<leader>fb", function() Snacks.picker.buffers() end, { desc
 vim.keymap.set("n", "<leader>bd", function() Snacks.bufdelete() end, { desc = "Delete current buffer" })
 vim.keymap.set("n", "<leader>bo", function() Snacks.bufdelete.other() end, { desc = "Delete other buffers" })
 vim.keymap.set("n", "<leader>sg", function() Snacks.picker.grep() end, { desc = "Live grep" })
+vim.keymap.set({ "n", "x" }, "<leader>sw", function() Snacks.picker.grep_word() end, { desc = "Grep word or selection" })
 vim.keymap.set("n", "<leader>sd", function() Snacks.picker.diagnostics() end, { desc = "Workspace diagnostics" })
 vim.keymap.set("n", "<leader>se", function() Snacks.picker.diagnostics_buffer() end, { desc = "Buffer diagnostics" })
 vim.keymap.set("n", "<leader>ss", function() Snacks.picker.lsp_symbols() end, { desc = "Document symbols" })
@@ -261,17 +263,55 @@ require("mason").setup({
 })
 
 -- Install language servers and formatters through Mason
+local function install_go_tools()
+  return vim.fn.has("win32") == 0
+end
+
+-- Use x64 tools via emulation on Windows ARM64; auto-detect on other platforms.
+local windows_target = vim.fn.has("win32") == 1 and "win_x64" or nil
+
 require("mason-tool-installer").setup({
   ensure_installed = {
-    "lua-language-server",
-    "stylua",
-    "gopls",
-    "goimports",
+    { "lua-language-server", target = windows_target },
+    { "stylua", target = windows_target },
+    { "gopls", condition = install_go_tools },
+    { "goimports", condition = install_go_tools },
     "roslyn",
   },
 })
 
 -- Use Roslyn for C# projects and solutions
+local default_log_handler = vim.lsp.handlers["window/logMessage"]
+
+vim.lsp.config("roslyn", {
+  settings = {
+    ["csharp|code_lens"] = {
+      dotnet_enable_references_code_lens = true
+    }
+  },
+  handlers = {
+    ["window/logMessage"] = function(err, params, ctx, config)
+      -- Preserve Neovim's normal LSP logging.
+      default_log_handler(err, params, ctx, config)
+
+      if params then
+        local levels = {
+          [vim.lsp.protocol.MessageType.Error] = vim.log.levels.ERROR,
+          [vim.lsp.protocol.MessageType.Warning] = vim.log.levels.WARN,
+        }
+        local level = levels[params.type]
+
+        if level then
+          local summary = vim.split(params.message, "\n", { plain = true })[1]:gsub("\r$", "")
+          vim.schedule(function()
+            vim.notify(summary, level, { title = "Roslyn" })
+          end)
+        end
+      end
+    end,
+  },
+})
+
 require("roslyn").setup()
 
 -- Configure Rust projects through rust-analyzer in rustup
