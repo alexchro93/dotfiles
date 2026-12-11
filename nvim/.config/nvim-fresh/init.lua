@@ -22,6 +22,37 @@ vim.o.number = true
 -- Enable mouse support, including split resizing
 vim.o.mouse = "a"
 
+-- Use PowerShell 7 for terminals and shell commands on Windows
+if vim.fn.has("win32") == 1 then
+  -- Hack: resolve Windows app execution aliases that Neovim doesn't recognize.
+  vim.o.shell = "pwsh.exe"
+  if vim.fn.executable(vim.o.shell) == 0 then
+    for _, directory in ipairs(vim.split(vim.env.PATH or "", ";", { plain = true, trimempty = true })) do
+      local executable = vim.uv.fs_readlink(vim.fs.joinpath(directory, "pwsh.exe"))
+      if executable and vim.fn.executable(executable) == 1 then
+        vim.o.shell = '"' .. executable .. '"'
+        break
+      end
+    end
+    if vim.o.shell == "pwsh.exe" then
+      vim.notify("Could not resolve PowerShell 7 from PATH", vim.log.levels.ERROR)
+    end
+  end
+
+  -- Set terminal shell to PowerShell, and don't provide any statup messages
+  vim.o.shell = vim.o.shell .. " -NoLogo"
+
+  -- Set shell used for commands, such as :!
+  vim.o.shellcmdflag = "-NoProfile -ExecutionPolicy RemoteSigned -Command "
+    .. "[Console]::InputEncoding=[Console]::OutputEncoding=[System.Text.UTF8Encoding]::new();"
+    .. "$PSDefaultParameterValues['Out-File:Encoding']='utf8';"
+    .. "$PSStyle.OutputRendering='PlainText';"
+  vim.o.shellpipe = "> %s 2>&1"
+  vim.o.shellquote = ""
+  vim.o.shellxquote = ""
+  vim.o.shelltemp = false
+end
+
 -- Highlight the line containing the cursor
 vim.o.cursorline = true
 
@@ -37,6 +68,9 @@ vim.opt.listchars = { tab = "» ", trail = "·", nbsp = "␣", space = "⋅" }
 
 -- Automatically reload files when they change outside Neovim
 vim.o.autoread = true
+
+-- Trigger CursorHold events sooner for LSP document highlights
+vim.o.updatetime = 300
 
 -- Set the number of spaces represented by a Tab character
 vim.opt.tabstop = 2
@@ -80,19 +114,51 @@ vim.pack.add({
   "https://github.com/saghen/blink.cmp",
   "https://github.com/saghen/blink.lib",
   "https://github.com/j-hui/fidget.nvim",
-  "https://github.com/nvim-mini/mini.icons",
+  "https://github.com/nvim-tree/nvim-web-devicons",
+  "https://github.com/nvim-lualine/lualine.nvim",
   "https://github.com/folke/snacks.nvim",
   "https://github.com/lewis6991/gitsigns.nvim",
+  "https://github.com/petertriho/nvim-scrollbar",
   "https://github.com/NeogitOrg/neogit",
+  "https://github.com/sindrets/diffview.nvim",
   { src = "https://github.com/catppuccin/nvim", name = "catppuccin" },
 })
 
 -- Provide file and directory icons for Snacks and compatible plugins
-require("mini.icons").setup()
+require("nvim-web-devicons").setup()
 
 -- Use Catppuccin's Mocha flavor
 require("catppuccin").setup({ flavour = "mocha" })
 vim.cmd.colorscheme("catppuccin-nvim")
+
+-- Show the current mode, file, diagnostics, Git status, and cursor position
+require("lualine").setup({
+  options = {
+    theme = "catppuccin-mocha",
+    globalstatus = true,
+  },
+  sections = {
+    -- Work around lualine branch detection occasionally missing in worktrees on Windows.
+    lualine_b = {
+      {
+        function()
+          local branch = require("lualine.components.branch.git_branch").get_branch()
+          if branch ~= "" then
+            return branch
+          end
+          return vim.b.gitsigns_head or ""
+        end,
+        icon = "",
+      },
+      "diff",
+      "diagnostics",
+    },
+  },
+  tabline = {
+    lualine_a = { "buffers" },
+    lualine_z = { { "tabs", mode = 1 } },
+  },
+})
 
 -- Set up Snacks picker and file explorer
 require("snacks").setup({
@@ -146,17 +212,6 @@ require("snacks").setup({
       { section = "header" },
       { section = "keys", gap = 1, padding = 1 },
       { icon = " ", title = "Recent Files", section = "recent_files", cwd = true, limit = 5, indent = 2, padding = 1 },
-      {
-        icon = " ",
-        title = "Git Status",
-        section = "terminal",
-        cmd = "git status --short --branch",
-        enabled = function() return Snacks.git.get_root() ~= nil end,
-        height = 6,
-        padding = 1,
-        ttl = 5 * 60,
-        indent = 2,
-      },
     },
   },
 })
@@ -184,6 +239,15 @@ vim.keymap.set("n", "<leader>tt", function() Snacks.terminal.toggle() end, { des
 -- Show working-tree changes and provide hunk review actions
 require("gitsigns").setup()
 
+-- Show a draggable scrollbar with diagnostics and Git changes in file buffers
+require("scrollbar").setup({
+  exclude = {
+    when = function(context) return context.buftype ~= "" end,
+  },
+  providers = { gitsigns = true },
+  scrollbar = { preset = "intellij", unit = "screenline" },
+})
+
 -- Show LSP progress with Fidget while retaining progress history
 require("fidget").setup({
   progress = {
@@ -206,6 +270,12 @@ vim.keymap.set("n", "<leader>hB", "<cmd>Gitsigns toggle_current_line_blame<cr>",
 
 -- Open Neogit's repo-wide Git status and diff view
 vim.keymap.set("n", "<leader>gg", "<cmd>Neogit<cr>", { desc = "Open Neogit" })
+
+-- Review Git changes and file history in Diffview
+require("diffview").setup()
+vim.keymap.set("n", "<leader>gd", "<cmd>DiffviewOpen<cr>", { desc = "Open Git diff" })
+vim.keymap.set("n", "<leader>gD", "<cmd>DiffviewClose<cr>", { desc = "Close Git diff" })
+vim.keymap.set("n", "<leader>gh", "<cmd>DiffviewFileHistory %<cr>", { desc = "Current file Git history" })
 
 -- Set up Tree-sitter and install parsers for the configured languages
 require("nvim-treesitter").setup()
@@ -284,6 +354,14 @@ require("mason-tool-installer").setup({
 local default_log_handler = vim.lsp.handlers["window/logMessage"]
 
 vim.lsp.config("roslyn", {
+  cmd = {
+    require("roslyn.utils").get_roslyn_lsp_path(),
+    "--stdio",
+    "--clientProcessId",
+    tostring(vim.uv.os_getpid()),
+    "--extensionLogDirectory",
+    vim.fs.joinpath(vim.fn.stdpath("log"), "roslyn"),
+  },
   settings = {
     ["csharp|code_lens"] = {
       dotnet_enable_references_code_lens = true
