@@ -16,6 +16,9 @@ vim.o.smartcase = true
 -- Enable 24-bit RGB colors in the terminal
 vim.opt.termguicolors = true
 
+-- Let lualine show the current mode without Neovim repeating it below
+vim.opt.showmode = false
+
 -- Show line numbers
 vim.o.number = true
 
@@ -125,7 +128,8 @@ vim.pack.add({
 })
 
 -- Provide file and directory icons for Snacks and compatible plugins
-require("nvim-web-devicons").setup()
+local devicons = require("nvim-web-devicons")
+devicons.setup()
 
 -- Use Catppuccin's Mocha flavor
 require("catppuccin").setup({ flavour = "mocha" })
@@ -155,8 +159,21 @@ require("lualine").setup({
     },
   },
   tabline = {
-    lualine_a = { "buffers" },
-    lualine_z = { { "tabs", mode = 1 } },
+    lualine_a = {
+      {
+        "tabs",
+        mode = 1,
+        use_mode_colors = true,
+
+        -- Allow stretching to full width of screen (tabline) => else limited to half of scrolls
+        max_length = vim.o.columns - 1,
+
+        -- Add icon in tab before filename
+        fmt = function(name, tab)
+          return devicons.get_icon_by_filetype(tab.filetype, { default = true }) .. " " .. name
+        end,
+      },
+    },
   },
 })
 
@@ -164,6 +181,7 @@ require("lualine").setup({
 require("snacks").setup({
   indent = { enabled = true },
   notifier = { enabled = true },
+  statuscolumn = { enabled = true },
   picker = {
     enabled = true,
     sources = {
@@ -230,6 +248,7 @@ vim.keymap.set("n", "<leader>sg", function() Snacks.picker.grep() end, { desc = 
 vim.keymap.set({ "n", "x" }, "<leader>sw", function() Snacks.picker.grep_word() end, { desc = "Grep word or selection" })
 vim.keymap.set("n", "<leader>sd", function() Snacks.picker.diagnostics() end, { desc = "Workspace diagnostics" })
 vim.keymap.set("n", "<leader>se", function() Snacks.picker.diagnostics_buffer() end, { desc = "Buffer diagnostics" })
+vim.keymap.set("n", "<leader>sm", function() Snacks.picker.marks() end, { desc = "Search marks" })
 vim.keymap.set("n", "<leader>ss", function() Snacks.picker.lsp_symbols() end, { desc = "Document symbols" })
 vim.keymap.set("n", "<leader>nh", function() Snacks.notifier.show_history() end, { desc = "Notification history" })
 vim.keymap.set("n", "<leader>lh", "<cmd>Fidget history<cr>", { desc = "LSP progress history" })
@@ -244,7 +263,7 @@ require("scrollbar").setup({
   exclude = {
     when = function(context) return context.buftype ~= "" end,
   },
-  providers = { gitsigns = true },
+  providers = { gitsigns = true, marks = false },
   scrollbar = { preset = "intellij", unit = "screenline" },
 })
 

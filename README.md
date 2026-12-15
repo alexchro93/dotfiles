@@ -24,10 +24,10 @@ The main config being developed is `nvim/.config/nvim-fresh` and uses Neovim 0.1
 On ARM64 Linux, install Neovim 0.12+ in `/opt` and link it into `/usr/local/bin`:
 
 ```bash
-curl -Lo /tmp/nvim-linux-arm64.tar.gz https://github.com/neovim/neovim/releases/latest/download/nvim-linux-arm64.tar.gz
-sudo tar -C /opt -xzf /tmp/nvim-linux-arm64.tar.gz
-sudo ln -sfn /opt/nvim-linux-arm64/bin/nvim /usr/local/bin/nvim
-hash -r
+curl -fLo /tmp/nvim-linux-arm64.tar.gz https://github.com/neovim/neovim/releases/latest/download/nvim-linux-arm64.tar.gz && \
+sudo tar -C /opt -xzf /tmp/nvim-linux-arm64.tar.gz && \
+sudo ln -sfn /opt/nvim-linux-arm64/bin/nvim /usr/local/bin/nvim && \
+hash -r && \
 nvim --version
 ```
 
