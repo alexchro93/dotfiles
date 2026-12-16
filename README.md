@@ -94,6 +94,9 @@ cmake --install build
 
 #### Dependencies
 
+- Rust should be installed on the system: https://rust-lang.org/tools/install/
+- Zig version matching [Neovim](https://github.com/neovim/neovim/blob/master/BUILD.md#build-prerequisites)
+
 - `winget install --id "BurntSushi.ripgrep.MSVC"`
 - `winget install --id "sharkdp.fd"`
 - `Set-ExecutionPolicy Unrestricted -Scope Process; iex (iwr -UseBasicParsing "https://raw.githubusercontent.com/cargo-bins/cargo-binstall/main/install-from-binstall-release.ps1").Content`
@@ -111,12 +114,12 @@ if (Test-Path .\.deps) { Remove-Item -Recurse -Force .\.deps }
 
 # Configure and build ARM64 dependencies
 cmake -S cmake.deps -B .deps -A ARM64
-cmake --build .deps --config Release
+cmake --build .deps --config RelWithDebInfo
 
 # Configure and build Neovim for this commit and install location
 cmake -S . -B $buildDir -A ARM64 "-DCMAKE_INSTALL_PREFIX=$installRoot"
-cmake --build $buildDir --config Release
-cmake --install $buildDir --config Release
+cmake --build $buildDir --config RelWithDebInfo
+cmake --install $buildDir --config RelWithDebInfo
 ```
 
 Add `%USERPROFILE\Bin` to PATH and create `nvim.cmd` in this directory:

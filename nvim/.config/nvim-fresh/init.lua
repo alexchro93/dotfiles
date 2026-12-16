@@ -120,6 +120,7 @@ vim.pack.add({
   "https://github.com/nvim-tree/nvim-web-devicons",
   "https://github.com/nvim-lualine/lualine.nvim",
   "https://github.com/folke/snacks.nvim",
+  "https://github.com/folke/which-key.nvim",
   "https://github.com/lewis6991/gitsigns.nvim",
   "https://github.com/petertriho/nvim-scrollbar",
   "https://github.com/NeogitOrg/neogit",
@@ -176,6 +177,8 @@ require("lualine").setup({
     },
   },
 })
+
+require("which-key").setup({ preset = "helix" })
 
 -- Set up Snacks picker and file explorer
 require("snacks").setup({
@@ -256,7 +259,9 @@ vim.keymap.set("n", "<leader>lh", "<cmd>Fidget history<cr>", { desc = "LSP progr
 vim.keymap.set("n", "<leader>tt", function() Snacks.terminal.toggle() end, { desc = "Toggle terminal" })
 
 -- Show working-tree changes and provide hunk review actions
-require("gitsigns").setup()
+require("gitsigns").setup({
+  current_line_blame_opts = { delay = 150 }
+})
 
 -- Show a draggable scrollbar with diagnostics and Git changes in file buffers
 require("scrollbar").setup({
