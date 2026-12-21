@@ -158,6 +158,7 @@ require("lualine").setup({
       "diff",
       "diagnostics",
     },
+    lualine_c = { { "filename", path = 1 } },
   },
   tabline = {
     lualine_a = {
