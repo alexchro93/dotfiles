@@ -124,7 +124,7 @@ vim.pack.add({
   "https://github.com/lewis6991/gitsigns.nvim",
   "https://github.com/petertriho/nvim-scrollbar",
   "https://github.com/NeogitOrg/neogit",
-  "https://github.com/sindrets/diffview.nvim",
+  "https://github.com/dlyongemallo/diffview-plus.nvim",
   { src = "https://github.com/catppuccin/nvim", name = "catppuccin" },
 })
 
@@ -296,18 +296,49 @@ vim.keymap.set("n", "<leader>hB", "<cmd>Gitsigns toggle_current_line_blame<cr>",
 vim.keymap.set("n", "<leader>gg", "<cmd>Neogit<cr>", { desc = "Open Neogit" })
 
 -- Review Git changes and file history in Diffview
-require("diffview").setup()
+-- diffview-plus is a maintained fork of sindrets/diffview.nvim, which has been inactive since mid-2024;
+-- it adds upstream fixes and extra features but keeps the same `diffview` module and :Diffview* commands
+--
+-- Diffview still calls the deprecated vim.F.if_nil; on Neovim 0.14+ its deprecation warning
+-- crashes :DiffviewFileHistory because it fires in a fast event context, so skip the warning
+if vim.nonnil then
+  vim.F.if_nil = vim.nonnil
+end
+
+require("diffview").setup({
+  view = {
+    -- Add the inline layout to the layouts g<C-x> cycles through
+    cycle_layouts = {
+      default = { "diff2_horizontal", "diff2_vertical", "diff1_inline" },
+    },
+    -- Fold unchanged code in the inline layout, like the side-by-side layouts do
+    inline = {
+      fold_unchanged = true,
+    },
+  },
+})
+
 vim.keymap.set("n", "<leader>gd", "<cmd>DiffviewOpen<cr>", { desc = "Open Git diff" })
 vim.keymap.set("n", "<leader>gD", "<cmd>DiffviewClose<cr>", { desc = "Close Git diff" })
 vim.keymap.set("n", "<leader>gh", "<cmd>DiffviewFileHistory %<cr>", { desc = "Current file Git history" })
 
+-- Configure Bicep file support
+vim.filetype.add({
+  extension = {
+    bicep = "bicep",
+    bicepparam = "bicep-params",
+  },
+})
+
+vim.treesitter.language.register("bicep", "bicep-params")
+
 -- Set up Tree-sitter and install parsers for the configured languages
 require("nvim-treesitter").setup()
-require("nvim-treesitter").install({ "lua", "rust", "go", "gomod", "gowork", "gosum", "c_sharp", "markdown", "markdown_inline" })
+require("nvim-treesitter").install({ "lua", "rust", "go", "gomod", "gowork", "gosum", "c_sharp", "bicep", "markdown", "markdown_inline" })
 
 -- Enable Tree-sitter highlighting for the configured languages
 vim.api.nvim_create_autocmd("FileType", {
-  pattern = { "lua", "rust", "go", "gomod", "gowork", "gosum", "cs", "markdown" },
+  pattern = { "lua", "rust", "go", "gomod", "gowork", "gosum", "cs", "bicep", "bicep-params", "markdown" },
   callback = function()
     vim.treesitter.start()
   end,
@@ -370,9 +401,16 @@ require("mason-tool-installer").setup({
     { "stylua", target = windows_target },
     { "gopls", condition = install_go_tools },
     { "goimports", condition = install_go_tools },
+    "bicep-lsp",
     "roslyn",
   },
 })
+
+-- Use the Bicep language server for Bicep and parameter files
+vim.lsp.config("bicep", {
+  cmd = { "bicep-lsp" },
+})
+vim.lsp.enable("bicep")
 
 -- Use Roslyn for C# projects and solutions
 local default_log_handler = vim.lsp.handlers["window/logMessage"]
