@@ -179,7 +179,10 @@ require("lualine").setup({
   },
 })
 
-require("which-key").setup({ preset = "helix" })
+require("which-key").setup({
+  preset = "helix",
+  plugins = { registers = false } -- Disable for now as which-key tries reading register via OSC 52 and Rex blocks it
+})
 
 -- Set up Snacks picker and file explorer
 require("snacks").setup({
@@ -218,7 +221,7 @@ require("snacks").setup({
       },
     },
   },
-  explorer = { enabled = true, replace_netrw = true },
+  explorer = { enabled = true, replace_netrw = false },
   dashboard = {
     enabled = true,
     preset = {
