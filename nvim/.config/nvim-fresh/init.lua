@@ -100,8 +100,8 @@ vim.keymap.set("n", "<C-j>", "<C-w><C-j>", { desc = "Move focus to the lower win
 vim.keymap.set("n", "<C-k>", "<C-w><C-k>", { desc = "Move focus to the upper window" })
 
 -- Move between tabpages with Alt-h/l
-vim.keymap.set("n", "<M-h>", "<cmd>tabprevious<cr>", { desc = "Previous tab" })
-vim.keymap.set("n", "<M-l>", "<cmd>tabnext<cr>", { desc = "Next tab" })
+vim.keymap.set("n", "<S-h>", "<cmd>tabprevious<cr>", { desc = "Previous tab" })
+vim.keymap.set("n", "<S-l>", "<cmd>tabnext<cr>", { desc = "Next tab" })
 
 -- Install LSP, Tree-sitter, and picker plugins
 vim.pack.add({
@@ -192,6 +192,19 @@ require("snacks").setup({
   picker = {
     enabled = true,
     sources = {
+      explorer = {
+        win = {
+          list = {
+            keys = {
+              -- snacks' explorer source binds plain H/I (shift keys); remove them
+              -- so <S-h>/<S-l> tab maps aren't swallowed when the explorer is focused.
+              -- Toggling stays on <a-h>/<a-i> (snacks picker defaults).
+              ["H"] = false,
+              ["I"] = false,
+            },
+          },
+        },
+      },
       lsp_references = {
         auto_confirm = false,
       },
