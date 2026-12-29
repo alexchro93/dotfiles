@@ -310,6 +310,14 @@ vim.keymap.set("n", "<leader>hr", function() require("gitsigns").reset_hunk() en
 vim.keymap.set("n", "<leader>hb", "<cmd>Gitsigns blame_line<cr>", { desc = "Blame current line" })
 vim.keymap.set("n", "<leader>hB", "<cmd>Gitsigns toggle_current_line_blame<cr>", { desc = "Toggle line blame" })
 
+require("neogit").setup({
+  mappings = {
+    popup = {
+      L = false, -- Let Shift+L switch tabs in the status buffer.
+    },
+  },
+})
+
 -- Open Neogit's repo-wide Git status and diff view
 vim.keymap.set("n", "<leader>gg", "<cmd>Neogit<cr>", { desc = "Open Neogit" })
 
@@ -537,7 +545,15 @@ vim.lsp.config("lua_ls", {
 -- Enable lua_ls for Lua files
 vim.lsp.enable("lua_ls")
 
--- Enable gopls for Go files
+-- Let gopls detect external workspace changes.
+vim.lsp.config("gopls", {
+  settings = {
+    gopls = {
+      fileWatcher = "fsnotify",
+    },
+  },
+})
+
 vim.lsp.enable("gopls")
 
 -- Add buffer-local shortcuts when an LSP server attaches
