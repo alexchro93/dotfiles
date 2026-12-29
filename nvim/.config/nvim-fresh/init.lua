@@ -264,6 +264,7 @@ vim.keymap.set("n", "<leader>ff", function() Snacks.picker.files() end, { desc =
 vim.keymap.set("n", "<leader>fb", function() Snacks.picker.buffers() end, { desc = "Find buffers" })
 vim.keymap.set("n", "<leader>bd", function() Snacks.bufdelete() end, { desc = "Delete current buffer" })
 vim.keymap.set("n", "<leader>bo", function() Snacks.bufdelete.other() end, { desc = "Delete other buffers" })
+vim.keymap.set("n", "<leader>sb", function() Snacks.picker.lines() end, { desc = "Search buffer lines" })
 vim.keymap.set("n", "<leader>sg", function() Snacks.picker.grep() end, { desc = "Live grep" })
 vim.keymap.set({ "n", "x" }, "<leader>sw", function() Snacks.picker.grep_word() end, { desc = "Grep word or selection" })
 vim.keymap.set("n", "<leader>sd", function() Snacks.picker.diagnostics() end, { desc = "Workspace diagnostics" })
@@ -469,7 +470,7 @@ vim.lsp.config("roslyn", {
   },
 })
 
-require("roslyn").setup()
+require("roslyn").setup({ filewatching = "roslyn" })
 
 -- Configure Rust projects through rust-analyzer in rustup
 vim.g.rustaceanvim = {
